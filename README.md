@@ -8,8 +8,9 @@ Server into Emby.
 
 - Manual Plex connection (server URL + `X-Plex-Token`), with a "Test
   Connection" check in the settings page.
-- Configurable mapping between Plex users (server owner and Home/managed
-  users) and Emby users, so multi-person households sync correctly.
+- Configurable mapping between Plex users (server owner, Home/managed
+  users, and friends you've shared libraries with) and Emby users, so
+  multi-person households and shared servers sync correctly.
 - Imports played/unplayed status, play count, last-played date, and
   in-progress resume position.
 - Matches Plex items to Emby items by external provider id (IMDb/TMDb/TVDb)
@@ -54,7 +55,7 @@ safe to ignore or delete.
    `http://192.168.1.10:32400`) and an `X-Plex-Token` for the server owner
    account.
 2. Click **Test Connection** to confirm the URL/token work, and to load the
-   list of Plex users (owner + Home/managed users).
+   list of Plex users (owner + Home/managed users + friends).
 3. Under **User Mappings**, click **Add Mapping** for each Plex user whose
    watched status you want imported, and pick the corresponding Emby user.
 4. Adjust **Sync Options** as needed, then **Save**.
@@ -62,15 +63,21 @@ safe to ignore or delete.
    task (Dashboard → Scheduled Tasks → "Sync played status from Plex",
    default every 6 hours).
 
-### A note on multi-user households
+### A note on multi-user households and shared servers
 
 Plex's `viewCount`/`viewOffset`/`lastViewedAt` fields are scoped to
-whichever account token makes the request. For Plex Home/managed users,
-the plugin exchanges the owner's token for a per-user token at sync time
-(never persisted) to get that user's own watched data. Mapping a
-non-Home, separately-shared Plex account isn't fully supported in this
-version — its synced data will mirror the owner account's, and a warning
-is logged/surfaced in the sync summary when this happens.
+whichever account token makes the request, so the plugin needs a
+per-user token to see each mapped user's own watched data — it derives
+this itself, from just the owner's token, no separate login needed from
+anyone else:
+
+- **Home/managed users**: exchanged for a per-user account token via
+  Plex's Home-user switch, then exchanged again for a server-scoped
+  access token (neither is persisted).
+- **Friends** (separate Plex accounts you've shared a library with, not
+  part of your Plex Home): their server-scoped access token is read
+  directly from Plex's sharing records for this server — one step,
+  since the owner already administers those grants.
 
 ## Building from source
 

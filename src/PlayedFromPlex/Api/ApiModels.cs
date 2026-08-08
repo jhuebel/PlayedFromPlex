@@ -39,6 +39,8 @@ namespace PlayedFromPlex.Api
         public string Username { get; set; } = string.Empty;
 
         public bool IsHomeUser { get; set; }
+
+        public bool IsFriend { get; set; }
     }
 
     [Route("/PlayedFromPlex/SyncNow", "POST")]

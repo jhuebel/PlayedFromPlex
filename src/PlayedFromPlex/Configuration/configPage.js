@@ -40,8 +40,9 @@ define(['baseView', 'loading', 'emby-input', 'emby-button', 'emby-select', 'emby
         View.prototype.plexUserOptions = function (selectedId) {
             var html = '<option value="">-- select Plex user --</option>';
             this.state.plexUsers.forEach(function (u) {
+                var tag = u.IsHomeUser ? ' (Home user)' : (u.IsFriend ? ' (Friend)' : '');
                 html += '<option value="' + u.Id + '"' + (u.Id === selectedId ? ' selected' : '') + '>' +
-                    u.Username + (u.IsHomeUser ? ' (Home user)' : '') + '</option>';
+                    u.Username + tag + '</option>';
             });
             return html;
         };
@@ -121,6 +122,7 @@ define(['baseView', 'loading', 'emby-input', 'emby-button', 'emby-select', 'emby
                     PlexUserId: plexId,
                     PlexUsername: plexUser ? plexUser.Username : '',
                     IsHomeUser: plexUser ? plexUser.IsHomeUser : false,
+                    IsFriend: plexUser ? plexUser.IsFriend : false,
                     EmbyUserId: embyId,
                     EmbyUserName: embyUser ? embyUser.Name : ''
                 });

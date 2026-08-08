@@ -56,7 +56,7 @@ namespace PlayedFromPlex.Api
 
             var result = new List<PlexUserDto>
             {
-                new PlexUserDto { Id = owner.Id, Username = owner.DisplayName, IsHomeUser = false }
+                new PlexUserDto { Id = owner.Id, Username = owner.DisplayName, IsHomeUser = false, IsFriend = false }
             };
 
             foreach (var user in homeUsers)
@@ -66,7 +66,26 @@ namespace PlayedFromPlex.Api
                     continue; // the owner also appears in the /home/users listing
                 }
 
-                result.Add(new PlexUserDto { Id = user.Id, Username = user.DisplayName, IsHomeUser = user.IsHomeUser });
+                result.Add(new PlexUserDto { Id = user.Id, Username = user.DisplayName, IsHomeUser = user.IsHomeUser, IsFriend = false });
+            }
+
+            try
+            {
+                var friends = await client.GetFriendsAsync(CancellationToken.None).ConfigureAwait(false);
+                foreach (var user in friends)
+                {
+                    if (result.Any(u => u.Id == user.Id))
+                    {
+                        continue;
+                    }
+
+                    result.Add(new PlexUserDto { Id = user.Id, Username = user.DisplayName, IsHomeUser = false, IsFriend = true });
+                }
+            }
+            catch (PlexClientException ex)
+            {
+                // Don't let a friends-list failure block showing Home users; just skip them.
+                _logger.Warn("Could not load Plex friends list: {0}", ex.Message);
             }
 
             return result;

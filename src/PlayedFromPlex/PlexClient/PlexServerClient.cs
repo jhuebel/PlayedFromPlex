@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -14,8 +15,9 @@ using PlayedFromPlex.PlexClient.Models;
 namespace PlayedFromPlex.PlexClient
 {
     // Talks to a Plex Media Server (movies/shows/episodes) and to plex.tv's account API
-    // (users, Home-user token exchange). Uses its own HttpClient rather than Emby's IHttpClient
-    // abstraction, and Accept: application/json throughout so Plex responds in JSON, not XML.
+    // (users, Home-user and friend token resolution). Uses its own HttpClient rather than
+    // Emby's IHttpClient abstraction, and Accept: application/json throughout so Plex
+    // responds in JSON, not XML (a few older v1 endpoints ignore this and return XML anyway).
     public class PlexServerClient
     {
         private const string PlexTvBaseUrl = "https://plex.tv";
@@ -146,6 +148,77 @@ namespace PlayedFromPlex.PlexClient
 
             throw new PlexClientException(PlexErrorKind.UnexpectedResponse,
                 $"Plex did not return a server-scoped access token for server {machineIdentifier}");
+        }
+
+        // Friends are separate Plex accounts (their own login) that the server owner has shared
+        // libraries with - not Home/managed users. /api/users lists everyone connected to the
+        // owner's account this way. Like the Home-user switch endpoint, this is plex.tv's older
+        // v1 API and returns XML regardless of Accept: application/json.
+        public async Task<IReadOnlyList<PlexUser>> GetFriendsAsync(CancellationToken cancellationToken)
+        {
+            var url = PlexUriBuilder.Build(PlexTvBaseUrl, "/api/users", _token);
+            using var response = await SendAsync(HttpMethod.Get, url, cancellationToken).ConfigureAwait(false);
+            var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+            var result = new List<PlexUser>();
+            try
+            {
+                var doc = XDocument.Parse(body);
+                foreach (var userElement in doc.Root?.Elements("User") ?? Enumerable.Empty<XElement>())
+                {
+                    result.Add(new PlexUser
+                    {
+                        Id = (string)userElement.Attribute("id") ?? string.Empty,
+                        Uuid = (string)userElement.Attribute("uuid") ?? string.Empty,
+                        Username = (string)userElement.Attribute("username") ?? string.Empty,
+                        Title = (string)userElement.Attribute("title") ?? string.Empty,
+                        IsFriend = true
+                    });
+                }
+            }
+            catch (XmlException ex)
+            {
+                throw new PlexClientException(PlexErrorKind.UnexpectedResponse, $"Could not parse Plex friends list: {ex.Message}", ex);
+            }
+
+            return result;
+        }
+
+        // Unlike Home users, a friend's server-scoped access token can be read directly here -
+        // no separate switch/exchange step. The server owner administers these sharing grants,
+        // so plex.tv hands back each grant's access token to the owner for exactly this purpose.
+        // The response's root children aren't matched by a specific tag name here (mirroring
+        // python-plexapi's own parsing), just by whichever ones carry a matching userID.
+        public async Task<string> GetFriendAccessTokenAsync(string plexUserId, string machineIdentifier, CancellationToken cancellationToken)
+        {
+            var url = PlexUriBuilder.Build(PlexTvBaseUrl, $"/api/servers/{machineIdentifier}/shared_servers", _token);
+            using var response = await SendAsync(HttpMethod.Get, url, cancellationToken).ConfigureAwait(false);
+            var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+            try
+            {
+                var doc = XDocument.Parse(body);
+                foreach (var element in doc.Root?.Elements() ?? Enumerable.Empty<XElement>())
+                {
+                    if (!string.Equals((string)element.Attribute("userID"), plexUserId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    var token = (string)element.Attribute("accessToken");
+                    if (!string.IsNullOrEmpty(token))
+                    {
+                        return token;
+                    }
+                }
+            }
+            catch (XmlException ex)
+            {
+                throw new PlexClientException(PlexErrorKind.UnexpectedResponse, $"Could not parse Plex shared servers response: {ex.Message}", ex);
+            }
+
+            throw new PlexClientException(PlexErrorKind.UnexpectedResponse,
+                $"No shared-server access token found for Plex user {plexUserId} on server {machineIdentifier}");
         }
 
         public async Task<IReadOnlyList<PlexLibrarySection>> GetLibrarySectionsAsync(CancellationToken cancellationToken)

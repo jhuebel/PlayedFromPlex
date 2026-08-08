@@ -163,10 +163,18 @@ namespace PlayedFromPlex.Sync
                     .GetServerAccessTokenAsync(accountToken, machineIdentifier, cancellationToken)
                     .ConfigureAwait(false);
             }
+            else if (mapping.IsFriend)
+            {
+                // A friend's shared_servers grant already carries a server-scoped access token -
+                // no switch/exchange step needed (see GetFriendAccessTokenAsync for why).
+                effectiveToken = await plexClient
+                    .GetFriendAccessTokenAsync(mapping.PlexUserId, machineIdentifier, cancellationToken)
+                    .ConfigureAwait(false);
+            }
             else
             {
                 _logger.Warn(
-                    "Mapping for Plex user '{0}' is not a Home/managed user; watched data will mirror the server owner account.",
+                    "Mapping for Plex user '{0}' is neither a Home/managed user nor a friend; watched data will mirror the server owner account.",
                     mapping.PlexUsername);
             }
 
