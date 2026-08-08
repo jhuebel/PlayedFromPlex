@@ -26,16 +26,27 @@ Server into Emby.
 
 1. Download the latest release zip (`PlayedFromPlex-<version>.zip`) from
    [GitHub Releases](https://github.com/jhuebel/PlayedFromPlex/releases/latest).
-2. Extract it into a `PlayedFromPlex/` folder under your Emby Server's
-   `plugins/` directory (e.g. `/opt/emby-server/plugins/PlayedFromPlex/` or
-   `%ProgramData%\Emby-Server\plugins\PlayedFromPlex\`), so that
-   `PlayedFromPlex.dll` and `meta.json` end up directly inside that folder.
+2. Extract `PlayedFromPlex.dll` directly into your Emby Server's `plugins/`
+   directory itself — not a subfolder (e.g. `/opt/emby-server/plugins/` or
+   `%ProgramData%\Emby-Server\plugins\`). This matches Emby's own documented
+   plugin install convention: a loose DLL straight in `plugins/`.
 3. Restart Emby Server. The plugin should appear under
    **Dashboard → Plugins** as "Played From Plex", with a settings page
    reachable from there.
 
 To update, repeat the same steps with a newer release's zip, overwriting
-the existing files, then restart Emby Server again.
+`PlayedFromPlex.dll`, then restart Emby Server again.
+
+The release zip also contains a `meta.json` — you don't need it for this.
+It's not read by Emby when loading a plugin from the `plugins/` folder;
+Emby builds everything the Dashboard shows (name, version, description, id)
+directly from the DLL itself via reflection (see `BasePlugin.GetPluginInfo()`
+in the SDK). `meta.json`'s fields (`targetAbi`, `changelog`, etc.) instead
+mirror `MediaBrowser.Model.Updates.PackageVersionInfo` — the schema used by
+Emby's plugin *repository/catalog* feed (the in-Dashboard "Repositories"
+install/update flow). It's included here only in case this plugin is ever
+submitted to a repository like that; for a manual install it's inert and
+safe to ignore or delete.
 
 ## Configuring
 
@@ -89,9 +100,11 @@ cp meta.json dist/PlayedFromPlex/
 Bump `version`/`changelog`/`timestamp` in [meta.json](meta.json) and the
 `AssemblyVersion`/`FileVersion`/`Version` properties in
 [src/PlayedFromPlex/PlayedFromPlex.csproj](src/PlayedFromPlex/PlayedFromPlex.csproj)
-together before packaging a new release. Install a self-built copy the
-same way as a downloaded release: copy `dist/PlayedFromPlex/` into Emby's
-`plugins/` directory and restart Emby Server.
+together before packaging a new release (`meta.json` isn't required for a
+local install — see the note above — but keeping it in sync matters if this
+is ever submitted to an Emby plugin repository). Install a self-built copy
+the same way as a downloaded release: copy `dist/PlayedFromPlex/PlayedFromPlex.dll`
+directly into Emby's `plugins/` directory and restart Emby Server.
 
 ## Project layout
 
