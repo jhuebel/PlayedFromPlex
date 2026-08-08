@@ -22,38 +22,20 @@ Server into Emby.
   Scheduled Tasks dashboard) or on demand via the "Sync Now" button in
   settings.
 
-## Building
-
-Requires the .NET SDK (netstandard2.0-capable, e.g. .NET 8+ SDK).
-
-```sh
-dotnet build -c Release
-```
-
-This produces `src/PlayedFromPlex/bin/Release/PlayedFromPlex.dll`. The
-plugin has no third-party runtime dependencies beyond the .NET BCL, so
-`dotnet build` is sufficient — no `dotnet publish` step is needed.
-
-## Packaging
-
-```sh
-mkdir -p dist/PlayedFromPlex
-cp src/PlayedFromPlex/bin/Release/PlayedFromPlex.dll dist/PlayedFromPlex/
-cp meta.json dist/PlayedFromPlex/
-```
-
-Bump `version`/`changelog`/`timestamp` in [meta.json](meta.json) and the
-`AssemblyVersion`/`FileVersion`/`Version` properties in
-[src/PlayedFromPlex/PlayedFromPlex.csproj](src/PlayedFromPlex/PlayedFromPlex.csproj)
-together before packaging a new release.
-
 ## Installing
 
-Copy the `dist/PlayedFromPlex/` folder into your Emby Server's `plugins/`
-directory (e.g. `/opt/emby-server/plugins/` or
-`%ProgramData%\Emby-Server\plugins\`), then restart Emby Server. The plugin
-should appear under **Dashboard → Plugins** as "Played From Plex", with a
-settings page reachable from there.
+1. Download the latest release zip (`PlayedFromPlex-<version>.zip`) from
+   [GitHub Releases](https://github.com/jhuebel/PlayedFromPlex/releases/latest).
+2. Extract it into a `PlayedFromPlex/` folder under your Emby Server's
+   `plugins/` directory (e.g. `/opt/emby-server/plugins/PlayedFromPlex/` or
+   `%ProgramData%\Emby-Server\plugins\PlayedFromPlex\`), so that
+   `PlayedFromPlex.dll` and `meta.json` end up directly inside that folder.
+3. Restart Emby Server. The plugin should appear under
+   **Dashboard → Plugins** as "Played From Plex", with a settings page
+   reachable from there.
+
+To update, repeat the same steps with a newer release's zip, overwriting
+the existing files, then restart Emby Server again.
 
 ## Configuring
 
@@ -78,6 +60,38 @@ the plugin exchanges the owner's token for a per-user token at sync time
 non-Home, separately-shared Plex account isn't fully supported in this
 version — its synced data will mirror the owner account's, and a warning
 is logged/surfaced in the sync summary when this happens.
+
+## Building from source
+
+Only needed if you want to build the plugin yourself instead of using a
+release zip. Requires the .NET SDK (netstandard2.0-capable, e.g. .NET 8+
+SDK).
+
+```sh
+dotnet build -c Release
+```
+
+This produces `src/PlayedFromPlex/bin/Release/PlayedFromPlex.dll`. The
+plugin has no third-party runtime dependencies beyond the .NET BCL, so
+`dotnet build` is sufficient — no `dotnet publish` step is needed. Use a
+clean rebuild (delete `src/PlayedFromPlex/obj` and `bin` first) when
+verifying a version bump — MSBuild's incremental build doesn't always
+regenerate `AssemblyInfo.cs` from a changed `<AssemblyVersion>` alone.
+
+To package it the same way the GitHub releases are built:
+
+```sh
+mkdir -p dist/PlayedFromPlex
+cp src/PlayedFromPlex/bin/Release/PlayedFromPlex.dll dist/PlayedFromPlex/
+cp meta.json dist/PlayedFromPlex/
+```
+
+Bump `version`/`changelog`/`timestamp` in [meta.json](meta.json) and the
+`AssemblyVersion`/`FileVersion`/`Version` properties in
+[src/PlayedFromPlex/PlayedFromPlex.csproj](src/PlayedFromPlex/PlayedFromPlex.csproj)
+together before packaging a new release. Install a self-built copy the
+same way as a downloaded release: copy `dist/PlayedFromPlex/` into Emby's
+`plugins/` directory and restart Emby Server.
 
 ## Project layout
 
