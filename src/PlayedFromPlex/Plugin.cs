@@ -1,14 +1,17 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Common.Plugins;
+using MediaBrowser.Model.Drawing;
 using MediaBrowser.Model.Plugins;
 using MediaBrowser.Model.Serialization;
 using PlayedFromPlex.Configuration;
 
 namespace PlayedFromPlex
 {
-    public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
+    // IHasThumbImage comes from MediaBrowser.Common.Plugins in this SDK version, not Model.Drawing.
+    public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages, IHasThumbImage
     {
         // Fixed identity for this plugin's configuration storage. Must never change across versions.
         private readonly Guid _id = new Guid("fe747a98-6620-4f40-9a27-53a44f3bd32f");
@@ -48,5 +51,13 @@ namespace PlayedFromPlex
                 }
             };
         }
+
+        public Stream GetThumbImage()
+        {
+            var type = GetType();
+            return type.Assembly.GetManifestResourceStream(type.Namespace + ".thumb.png");
+        }
+
+        public ImageFormat ThumbImageFormat => ImageFormat.Png;
     }
 }
