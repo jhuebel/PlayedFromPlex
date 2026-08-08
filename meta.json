@@ -1,0 +1,13 @@
+{
+  "category": "General",
+  "name": "Played From Plex",
+  "guid": "fe747a98-6620-4f40-9a27-53a44f3bd32f",
+  "overview": "Imports played status, play counts, and resume positions for Movies and TV Shows from a Plex Media Server.",
+  "description": "One-way sync of played status, resume position, and play counts from Plex Media Server into Emby, with per-user mapping between Plex Home/managed users and Emby users.",
+  "owner": "jhuebel",
+  "targetAbi": "4.8.0.0",
+  "framework": "netstandard2.0",
+  "version": "1.0.8.0",
+  "changelog": "1.0.8.0: removed the per-mapping Enabled checkbox - all configured user mappings are now always active, matching how the settings page already implied they'd behave. 1.0.7.0: made the User Mappings list compact - one row per mapping instead of three, by moving the 'Plex user'/'Emby user'/'Enabled' labels into a single header row and switching the remove control to a small icon button. 1.0.6.0: fixed sync aborting entirely for a mapped user when Plex denied access to just one shared library section (e.g. a personal library not shared with that Home user) - each section is now skipped independently with a warning instead of failing the whole user's sync. Verified live: with this fix a Home user's sync now reaches and processes the main library (2700+ items, 48 watched/12 in-progress) instead of stopping at the first inaccessible section. 1.0.5.0: fixed sync failing with 'Plex rejected the provided token' for Home/managed users. The Home-user token from Plex's switch endpoint is only valid against plex.tv, not against the Plex Media Server directly - it must be exchanged for a server-scoped access token via /api/v2/resources first. Verified live end-to-end (switch, resource lookup, movies/shows/episodes) against a real Home user. 1.0.4.0: fixed User Mappings losing already-selected dropdown values when a new mapping row was added or Plex users were reloaded, by switching from a destructive full re-render to appending/removing individual rows directly. 1.0.3.0: fixed Home-user token exchange (was calling a nonexistent v2 endpoint; now uses the correct v1 XML endpoint), and added the X-Plex-Client-Identifier header Plex's account API requires. Verified live against a real Plex server. 1.0.2.0: fixed the Plex user list not loading in User Mappings when the connection hadn't been saved yet, and surfaced load errors instead of silently failing. 1.0.1.0: fixed the settings page rendering behind the plugin catalog by switching to the modern AMD-controller config page format. 1.0.0.0: initial release, one-way Plex -> Emby played status sync for Movies and TV Shows.",
+  "timestamp": "2026-08-08T00:00:00Z"
+}
